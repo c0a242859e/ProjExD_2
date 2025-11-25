@@ -12,7 +12,7 @@ DELTA = {
     pg.K_RIGHT:(+5, 0),
 }  # 1
 
-# 演習課題2で追加したリスト（爆弾の大きさと速さ）
+# 演習課題2で追加したリスト
 r_bb_list = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55]  # 大きさ（半径）
 s_bb_list = [1,  2,  3,  4,  5,  6,  7,  8,  9, 10]  # 速さ（倍率）
 
@@ -76,8 +76,42 @@ def init_bb_imgs() -> tuple[list[pg.Surface], list[int]]:
         pg.draw.circle(bb_img, (255, 0, 0), (r, r), r)  # 中心(r,r)、半径rの赤い円
         bb_imgs.append(bb_img)
 
-    # s_bb_list は段階ごとの速さ（倍率）としてそのまま返す
     return bb_imgs, s_bb_list
+
+
+# 演習課題3：
+def get_kk_imgs(kk_img0: pg.Surface) -> dict[tuple[int, int], pg.Surface]:
+    """
+    移動量タプルと対応するこうかとん画像Surfaceの辞書を返す関数
+    前提：
+      - kk_img0 は「左向き」の画像
+      - 回転は反時計回り（正の角度が反時計回り）
+    キー : 押下キーの合計移動量 (dx, dy)
+    値   : その方向を向いたこうかとん画像 Surface
+    """
+    kk_imgs: dict[tuple[int, int], pg.Surface] = {}
+
+    # 停止中・左（基準）
+    kk_imgs[(0, 0)]   = kk_img0
+    kk_imgs[(-5, 0)]  = kk_img0
+
+    # 上・下
+    kk_up = pg.transform.rotozoom(kk_img0, -90, 1.0)
+    kk_imgs[(0, -5)] = kk_up
+    kk_down = pg.transform.rotozoom(kk_img0, 90, 1.0)
+    kk_imgs[(0, +5)] = kk_down
+
+    # 右
+    kk_right = pg.transform.flip(kk_img0, True, False)
+    kk_imgs[(+5, 0)] = kk_right
+
+    # 斜め（左を基準に反時計回りで角度を決める）
+    kk_imgs[(+5, -5)] = pg.transform.rotozoom(kk_right, 45, 1.0)   # 右上
+    kk_imgs[(+5, +5)] = pg.transform.rotozoom(kk_right, -45, 1.0)  # 右下
+    kk_imgs[(-5, -5)] = pg.transform.rotozoom(kk_img0, -45, 1.0)    # 左上
+    kk_imgs[(-5, +5)] = pg.transform.rotozoom(kk_img0, 45, 1.0)   # 左下
+
+    return kk_imgs
 
 
 def check_bound(rct: pg.Rect) -> tuple[bool, bool]:
@@ -99,18 +133,20 @@ def main():
     screen = pg.display.set_mode((WIDTH, HEIGHT))
     bg_img = pg.image.load("fig/pg_bg.jpg")    
 
-    # こうかとんの初期化
-    kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
+    # こうかとんの初期化（元画像は左向きの前提）
+    kk_img0 = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
+    kk_imgs = get_kk_imgs(kk_img0)
+    kk_img = kk_imgs[(0, 0)]
     kk_rct = kk_img.get_rect()
     kk_rct.center = 300, 200
 
     # 爆弾（演習課題2対応：拡大＆加速）
     bb_imgs, bb_accs = init_bb_imgs()  # 大きさごとの画像と加速度リスト
-    idx = 0  # 爆弾の段階（0〜9）
+    idx = 0
     bb_img = bb_imgs[idx]
     bb_rct = bb_img.get_rect()
     bb_rct.center = random.randint(0, WIDTH), random.randint(0, HEIGHT)
-    vx, vy = 5, 5  # 基本速度
+    vx, vy = 5, 5
 
     clock = pg.time.Clock()
     tmr = 0
@@ -120,7 +156,7 @@ def main():
             if event.type == pg.QUIT: 
                 return
             
-        # 演習課題1：こうかとんと爆弾がぶつかったらGame Over画面を表示
+        # 演習課題1：
         if kk_rct.colliderect(bb_rct):
             gameover(screen)
             return
@@ -147,19 +183,20 @@ def main():
         kk_rct.move_ip(sum_mv)
         if check_bound(kk_rct) != (True, True):  # 画面外なら
             kk_rct.move_ip(-sum_mv[0], -sum_mv[1])  # 画面外にでない
+
+        # 演習課題3：移動方向に応じて向きを変える
+        kk_img = kk_imgs[tuple(sum_mv)]
         screen.blit(kk_img, kk_rct)
 
-        # 演習課題2：爆弾の拡大＆加速 =====
+        # 演習課題2：爆弾の拡大＆加速
+        idx = min(tmr // 500, len(r_bb_list) - 1)
 
-        # 段階 idx（0〜9）を更新：500フレームごとに1段階アップ
-        idx = min(tmr // 250, len(r_bb_list) - 1)
-
-        # 段階に応じて爆弾の大きさを変更
+        # 段階に応じて爆弾の大きさ変更
         center = bb_rct.center
         bb_img = bb_imgs[idx]
         bb_rct = bb_img.get_rect(center=center)
 
-        # 段階に応じた速度の倍率（加速）
+        # 段階に応じた速度の倍率
         acc = bb_accs[idx]
 
         yoko, tate = check_bound(bb_rct)
@@ -168,10 +205,8 @@ def main():
         if not tate:  # 縦にはみでたら
             vy *= -1
 
-        # 加速込みで爆弾を移動させる
         bb_rct.move_ip(vx * acc, vy * acc)
         screen.blit(bb_img, bb_rct)
-
 
         pg.display.update()
         tmr += 1
