@@ -15,6 +15,49 @@ DELTA = {
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 
+#演習課題1
+def gameover(screen: pg.Surface) -> None:
+    """
+    Game Overを表示する関数
+    引数：screen:メイン画面のSurface
+    戻り値：なし
+    """
+    # 黒い画面
+    go_img = pg.Surface((WIDTH, HEIGHT))
+    go_img.fill((0, 0, 0))
+    go_img.set_alpha(200)
+
+    # Game Overの文字
+    font = pg.font.Font(None, 120)
+    txt_sfc = font.render("Game Over", True, (255, 255, 255))
+    txt_rct = txt_sfc.get_rect(center=(WIDTH//2, HEIGHT//2))
+
+    # 泣きこうかとん
+    cry_img = pg.image.load("fig/8.png")
+    cry_img = pg.transform.rotozoom(cry_img, 0, 0.8)
+
+    # 左右に置くためのrect
+    left_rct = cry_img.get_rect()
+    right_rct = cry_img.get_rect()
+
+    # 文字の「左横」「右横」に配置する
+    gap = 60  # 文字との距離
+    left_rct.centery = txt_rct.centery
+    right_rct.centery = txt_rct.centery
+
+    left_rct.right = txt_rct.left - gap
+    right_rct.left = txt_rct.right + gap
+
+    # 描画
+    screen.blit(go_img, (0, 0))
+    screen.blit(txt_sfc, txt_rct)
+    screen.blit(cry_img, left_rct)
+    screen.blit(cry_img, right_rct)
+    pg.display.update()
+
+    pg.time.wait(5000)
+
+
 def check_bound(rct: pg.Rect) -> tuple[bool, bool]:
     """
     引数：こうかとんRectまたは爆弾rect
@@ -52,7 +95,7 @@ def main():
                 return
             
         if kk_rct.colliderect(bb_rct):
-            print("ゲームオーバー")
+            gameover(screen)
             return
         screen.blit(bg_img, [0, 0]) 
 
