@@ -10,7 +10,7 @@ DELTA = {
     pg.K_DOWN:(0, +5),
     pg.K_LEFT:(-5, 0), 
     pg.K_RIGHT:(+5, 0),
-}  # 1
+}  # 1 こうかとんの移動の辞書
 
 # 演習課題2で追加したリスト
 r_bb_list = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55]  # 大きさ（半径）
@@ -189,7 +189,7 @@ def main():
         screen.blit(kk_img, kk_rct)
 
         # 演習課題2：爆弾の拡大＆加速
-        idx = min(tmr // 500, len(r_bb_list) - 1)
+        idx = min(tmr // 250, len(r_bb_list) - 1)
 
         # 段階に応じて爆弾の大きさ変更
         center = bb_rct.center
